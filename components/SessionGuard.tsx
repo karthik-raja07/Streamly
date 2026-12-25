@@ -137,6 +137,7 @@ export default function SessionGuard() {
     handlingRevocationRef.current = true;
 
     try {
+      console.warn("[SessionGuard] Signing out due to revoked session.");
       setOtpPrompt({ open: false });
       resetSessionId();
       clearRecordedLoginFlags();
@@ -201,6 +202,11 @@ export default function SessionGuard() {
 
         if (res.status === 401) {
           const data = await res.json().catch(() => ({}));
+          console.warn("[SessionGuard] Session validation returned 401:", {
+            code: data?.code || "UNKNOWN",
+            revoked: Boolean(data?.revoked),
+            otpRequired: Boolean(data?.otpRequired),
+          });
           if (data?.revoked || data?.code === "SESSION_REVOKED") {
             await handleSessionRevoked();
           } else if (

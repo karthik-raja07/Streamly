@@ -10,7 +10,12 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { auth, signInWithGoogle } from "@/lib/firebase";
-import { getOrInitDeviceId, getOrInitSessionId, trackLoginEvent } from "@/lib/session-client";
+import {
+  getOrInitDeviceId,
+  getOrInitSessionId,
+  resetSessionId,
+  trackLoginEvent,
+} from "@/lib/session-client";
 
 export type AuthDialogMode = "signin" | "signup" | "forgot";
 
@@ -183,6 +188,7 @@ export default function AuthDialog({
     setFormSuccess(null);
 
     try {
+      resetSessionId();
       const cred = await signInWithEmailAndPassword(auth, trimmedEmail, signInPassword);
       const token = await cred.user.getIdToken();
 

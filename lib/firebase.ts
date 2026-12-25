@@ -7,6 +7,7 @@ import {
   signInWithRedirect,
   type UserCredential,
 } from "firebase/auth";
+import { resetSessionId } from "@/lib/session-client";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -38,8 +39,18 @@ export async function signInWithGoogle(): Promise<{
   credential: UserCredential | null;
   redirected: boolean;
 }> {
+  if (typeof window !== "undefined") {
+    // Start a fresh client session ID so a previously revoked localStorage sessionId
+    // never causes SessionGuard to immediately sign out the newly authenticated user.
+    resetSessionId();
+  }
+
   try {
     const credential = await signInWithPopup(auth, googleProvider);
+    console.info("[Auth] Google popup sign-in succeeded:", {
+      uid: credential.user.uid,
+      emailVerified: credential.user.emailVerified,
+    });
     return { credential, redirected: false };
   } catch (error: unknown) {
     const code =
@@ -51,10 +62,12 @@ export async function signInWithGoogle(): Promise<{
       code === "auth/popup-blocked" ||
       code === "auth/operation-not-supported-in-this-environment"
     ) {
+      console.info("[Auth] Google popup blocked; falling back to redirect.");
       await signInWithRedirect(auth, googleProvider);
       return { credential: null, redirected: true };
     }
 
+    console.warn("[Auth] Google sign-in error:", code || "unknown");
     throw error;
   }
 }

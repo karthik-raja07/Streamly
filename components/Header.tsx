@@ -46,6 +46,10 @@ export default function Header({
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
+        console.info("[Header] Auth state signed in:", {
+          uid: currentUser.uid,
+          emailVerified: currentUser.emailVerified,
+        });
         setUser({
           displayName: currentUser.displayName,
           email: currentUser.email,
@@ -63,6 +67,7 @@ export default function Header({
           trackLoginEvent({ token, status: "success", loginMethod });
         }).catch(() => {});
       } else {
+        console.info("[Header] Auth state signed out");
         setUser(null);
       }
     });
