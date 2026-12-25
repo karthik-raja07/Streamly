@@ -346,18 +346,33 @@ export async function issueOtpChallenge(params: {
   const resendAvailableAt = new Date(now.getTime() + OTP_RESEND_COOLDOWN_MS);
 
   // 6. Send OTP email BEFORE marking challenge active; never fake delivery success
-  const emailResult = await sendSecurityOtpEmail({
-    recipientEmail: email,
-    recipientName: name,
-    otpCode,
-    expiresMinutes: 5,
-    deviceSummary: `${formatBrowserDisplay(browser)} on ${formatOsDisplay(os)} (${formatDeviceDisplay(device)})`,
-    locationSummary: formatLocationDisplay(location),
-    ipSummary: formatIpDisplay(ipAddress),
-    timestampIst: formatISTDateTime(now),
-  });
+  let emailResult: { success: boolean; messageId?: string; error?: string };
+  try {
+    emailResult = await sendSecurityOtpEmail({
+      recipientEmail: email,
+      recipientName: name,
+      otpCode,
+      expiresMinutes: 5,
+      deviceSummary: `${formatBrowserDisplay(browser)} on ${formatOsDisplay(os)} (${formatDeviceDisplay(device)})`,
+      locationSummary: formatLocationDisplay(location),
+      ipSummary: formatIpDisplay(ipAddress),
+      timestampIst: formatISTDateTime(now),
+    });
+  } catch (err) {
+    emailResult = {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Unexpected error while sending verification email.",
+    };
+  }
 
   if (!emailResult.success) {
+    console.error(
+      "[OTP] Email delivery failed:",
+      emailResult.error || "Unknown email provider error"
+    );
     await challengesCol.insertOne({
       challengeId,
       userId,

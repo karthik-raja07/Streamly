@@ -13,6 +13,7 @@ import {
 import { issueOtpChallenge } from "@/lib/otp-security";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 /**
  * POST /api/security/otp/send

@@ -313,7 +313,7 @@ export async function resolveIpLocation(ip: string): Promise<LoginLocation> {
       : `http://ip-api.com/json/${cleanIp}?fields=status,message,country,countryCode,regionName,city`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
 
     const res = await fetch(url, {
       signal: controller.signal,
@@ -352,7 +352,7 @@ export async function resolveIpLocation(ip: string): Promise<LoginLocation> {
       : `https://ipapi.co/${cleanIp}/json/`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
 
     const res = await fetch(url, {
       signal: controller.signal,
@@ -389,7 +389,7 @@ export async function resolveIpLocation(ip: string): Promise<LoginLocation> {
       : `https://ipinfo.io/${cleanIp}/json`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
 
     const res = await fetch(url, {
       signal: controller.signal,

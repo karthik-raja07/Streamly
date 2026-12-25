@@ -21,6 +21,7 @@ import type {
 } from "@/lib/models";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 function sanitizeFailureReason(reason?: string): string {
   if (!reason || typeof reason !== "string") {

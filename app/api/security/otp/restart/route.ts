@@ -14,6 +14,7 @@ import { issueOtpChallenge } from "@/lib/otp-security";
 import type { UserSessionDocument } from "@/lib/models";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 /**
  * POST /api/security/otp/restart

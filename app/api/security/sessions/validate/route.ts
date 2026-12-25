@@ -18,6 +18,20 @@ export async function GET(request: Request) {
     const result = await verifyUserSession(request);
 
     if (!result.valid) {
+      if (result.error === "ADMIN_CONFIG_ERROR") {
+        return NextResponse.json(
+          {
+            valid: false,
+            revoked: false,
+            emailVerificationRequired: false,
+            otpRequired: false,
+            code: "ADMIN_CONFIG_ERROR",
+            error: "Authentication service is temporarily unavailable.",
+          },
+          { status: 500 }
+        );
+      }
+
       const isRevoked = result.error === "SESSION_REVOKED";
       const isEmailVerificationRequired =
         result.error === "EMAIL_VERIFICATION_REQUIRED";

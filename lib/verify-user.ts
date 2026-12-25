@@ -28,8 +28,45 @@ export interface SessionVerificationResult {
     | "UNAUTHENTICATED"
     | "SESSION_REVOKED"
     | "TOKEN_EXPIRED"
+    | "TOKEN_REVOKED"
+    | "INVALID_TOKEN"
+    | "ADMIN_CONFIG_ERROR"
     | "OTP_REQUIRED"
     | "EMAIL_VERIFICATION_REQUIRED";
+}
+
+function classifyFirebaseAdminError(err: unknown): {
+  code: "ADMIN_CONFIG_ERROR" | "TOKEN_EXPIRED" | "TOKEN_REVOKED" | "INVALID_TOKEN";
+  reason: string;
+} {
+  const errObj = err as { code?: unknown; message?: unknown };
+  const fbCode = typeof errObj?.code === "string" ? errObj.code : "";
+  const msg =
+    err instanceof Error
+      ? err.message
+      : typeof errObj?.message === "string"
+        ? errObj.message
+        : String(err);
+
+  if (
+    fbCode === "app/invalid-credential" ||
+    msg.includes("FIREBASE_SERVICE_ACCOUNT_JSON") ||
+    msg.includes("Missing Firebase Admin credentials") ||
+    msg.includes("missing required service account fields") ||
+    msg.includes("Failed to parse private key")
+  ) {
+    return { code: "ADMIN_CONFIG_ERROR", reason: msg };
+  }
+  if (fbCode === "auth/id-token-expired") {
+    return { code: "TOKEN_EXPIRED", reason: "ID token expired" };
+  }
+  if (fbCode === "auth/id-token-revoked") {
+    return { code: "TOKEN_REVOKED", reason: "ID token revoked" };
+  }
+  return {
+    code: "INVALID_TOKEN",
+    reason: fbCode ? `${fbCode}: ${msg}` : msg,
+  };
 }
 
 /**
@@ -155,9 +192,10 @@ export async function verifyUser(request: Request): Promise<string | null> {
 
     return uid;
   } catch (err) {
+    const classified = classifyFirebaseAdminError(err);
     console.warn(
-      "[verifyUser] ID token verification failed:",
-      err instanceof Error ? err.message : String(err)
+      `[verifyUser] ${classified.code}:`,
+      classified.reason
     );
     return null;
   }
@@ -190,11 +228,12 @@ export async function verifyUserSession(
     authTime =
       typeof decodedToken.auth_time === "number" ? decodedToken.auth_time : undefined;
   } catch (err) {
+    const classified = classifyFirebaseAdminError(err);
     console.warn(
-      "[verifyUserSession] ID token verification failed:",
-      err instanceof Error ? err.message : String(err)
+      `[verifyUserSession] ${classified.code}:`,
+      classified.reason
     );
-    return { valid: false, error: "TOKEN_EXPIRED" };
+    return { valid: false, error: classified.code };
   }
 
   const sessionId =
@@ -227,7 +266,10 @@ export async function verifyFirebaseTokenAllowPendingOtp(
     return null;
   }
 
-  const token = authorization.slice("Bearer ".length);
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) {
+    return null;
+  }
 
   try {
     const decodedToken = await adminAuth.verifyIdToken(token);
@@ -265,7 +307,12 @@ export async function verifyFirebaseTokenAllowPendingOtp(
       sessionId: sessionId || undefined,
       authTime,
     };
-  } catch {
+  } catch (err) {
+    const classified = classifyFirebaseAdminError(err);
+    console.warn(
+      `[verifyFirebaseTokenAllowPendingOtp] ${classified.code}:`,
+      classified.reason
+    );
     return null;
   }
 }
@@ -371,9 +418,10 @@ export async function verifyAuthUser(
       authTime,
     };
   } catch (err) {
+    const classified = classifyFirebaseAdminError(err);
     console.warn(
-      "[verifyAuthUser] ID token verification failed:",
-      err instanceof Error ? err.message : String(err)
+      `[verifyAuthUser] ${classified.code}:`,
+      classified.reason
     );
     return null;
   }
