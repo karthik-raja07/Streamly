@@ -218,21 +218,19 @@ export default function WatchLaterPage() {
       />
 
       <div className="flex">
-        <div className="hidden md:block">
-          <Sidebar
-            currentPage={"Watch Later" as PageType}
-            onNavigate={(page) => {
-              if (page === "Home") {
-                window.location.href = "/";
-              } else if (page === "Watch Later") {
-                window.location.href = "/watch-later";
-              } else {
-                window.location.href = `/?page=${encodeURIComponent(page)}`;
-              }
-            }}
-            isCollapsed={!sidebarExpanded}
-          />
-        </div>
+        <Sidebar
+          currentPage={"Watch Later" as PageType}
+          onNavigate={(page) => {
+            if (page === "Home") {
+              window.location.href = "/";
+            } else if (page === "Watch Later") {
+              window.location.href = "/watch-later";
+            } else {
+              window.location.href = `/?page=${encodeURIComponent(page)}`;
+            }
+          }}
+          isCollapsed={!sidebarExpanded}
+        />
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 lg:flex-row">

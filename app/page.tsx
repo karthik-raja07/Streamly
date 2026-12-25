@@ -420,20 +420,18 @@ export default function Home() {
       />
 
       <div className="flex">
-        {/* Responsive Desktop Sidebar (Full or Mini Icon) */}
-        <div className="hidden md:block">
-          <Sidebar
-            currentPage={currentPage}
-            onNavigate={(page) => {
-              if (page === "Downloads") {
-                router.push("/downloads");
-              } else {
-                setCurrentPage(page);
-              }
-            }}
-            isCollapsed={!sidebarExpanded}
-          />
-        </div>
+        {/* Responsive Sidebar (desktop sticky + mobile slide-over drawer) */}
+        <Sidebar
+          currentPage={currentPage}
+          onNavigate={(page) => {
+            if (page === "Downloads") {
+              router.push("/downloads");
+            } else {
+              setCurrentPage(page);
+            }
+          }}
+          isCollapsed={!sidebarExpanded}
+        />
 
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 px-4 py-4 sm:px-6">

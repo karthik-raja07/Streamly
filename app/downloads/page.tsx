@@ -306,18 +306,16 @@ export default function DownloadsPage() {
       />
 
       <div className="flex">
-        {/* Responsive Sidebar */}
-        <div className="hidden md:block">
-          <Sidebar
-            currentPage="Downloads"
-            onNavigate={(page) => {
-              if (page !== "Downloads") {
-                window.location.href = `/?page=${encodeURIComponent(page)}`;
-              }
-            }}
-            isCollapsed={!sidebarExpanded}
-          />
-        </div>
+        {/* Responsive Sidebar (desktop sticky + mobile slide-over drawer) */}
+        <Sidebar
+          currentPage="Downloads"
+          onNavigate={(page) => {
+            if (page !== "Downloads") {
+              window.location.href = `/?page=${encodeURIComponent(page)}`;
+            }
+          }}
+          isCollapsed={!sidebarExpanded}
+        />
 
         {/* Main Content Stage */}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 max-w-[1400px]">

@@ -205,13 +205,11 @@ export default function VideoCallsLobbyPage() {
       )}
 
       <div className="flex flex-1">
-        <div className="hidden md:block">
-          <Sidebar
-            currentPage="Video Call"
-            onNavigate={handleSidebarNavigate}
-            isCollapsed={isSidebarCollapsed}
-          />
-        </div>
+        <Sidebar
+          currentPage="Video Call"
+          onNavigate={handleSidebarNavigate}
+          isCollapsed={isSidebarCollapsed}
+        />
 
         <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 max-w-5xl mx-auto w-full">
           <div className="mb-8">
