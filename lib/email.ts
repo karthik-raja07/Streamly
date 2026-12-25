@@ -14,7 +14,6 @@
  */
 
 import { getDatabase } from "./database";
-import { generateInvoicePdf } from "./invoice-pdf";
 import type {
   AuthEmailLogDocument,
   AuthEmailType,
@@ -658,6 +657,7 @@ export async function sendSubscriptionActivationEmail(
   let pdfBuffer: Buffer | null = null;
   if (details.invoiceNumber) {
     try {
+      const { generateInvoicePdf } = await import("./invoice-pdf");
       pdfBuffer = await generateInvoicePdf({
         invoiceNumber: details.invoiceNumber,
         paidAt: details.paidAt ? new Date(details.paidAt) : new Date(),
@@ -758,6 +758,7 @@ export async function sendSubscriptionRenewalSuccessEmail(
   let pdfBuffer: Buffer | null = null;
   if (details.invoiceNumber) {
     try {
+      const { generateInvoicePdf } = await import("./invoice-pdf");
       pdfBuffer = await generateInvoicePdf({
         invoiceNumber: details.invoiceNumber,
         paidAt: details.paidAt ? new Date(details.paidAt) : new Date(),
