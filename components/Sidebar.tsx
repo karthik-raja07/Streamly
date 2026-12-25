@@ -34,11 +34,34 @@ export default function Sidebar({
     function handleToggleMobile() {
       setMobileOpen((prev) => !prev);
     }
+    function handleResize() {
+      if (window.innerWidth >= 768) {
+        setMobileOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    }
     window.addEventListener("streamly:toggle-mobile-sidebar", handleToggleMobile);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("streamly:toggle-mobile-sidebar", handleToggleMobile);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   function handleNav(page: PageType) {
     setMobileOpen(false);
@@ -197,7 +220,7 @@ export default function Sidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 top-14 z-30 bg-black/50 backdrop-blur-[1px] md:hidden"
+          className="fixed inset-0 top-14 z-40 bg-black/50 backdrop-blur-[1px] md:hidden"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
@@ -205,11 +228,12 @@ export default function Sidebar({
       <aside
         className={`${
           mobileOpen
-            ? "fixed inset-y-14 left-0 z-40 block border-r border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#0f0f0f]"
-            : "sticky top-14 hidden md:block"
-        } h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto px-3 py-3 transition-all duration-200`}
+            ? "fixed top-14 bottom-0 left-0 z-50 block h-[calc(100dvh-3.5rem)] w-64 max-w-[85vw] overscroll-contain border-r border-zinc-200 bg-white pb-8 shadow-2xl dark:border-zinc-800 dark:bg-[#0f0f0f]"
+            : "sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 md:block"
+        } shrink-0 overflow-y-auto px-3 py-3 transition-all duration-200`}
         aria-label="Sidebar navigation"
         onClick={(e) => {
+          if (!mobileOpen) return;
           const target = e.target as HTMLElement;
           if (target.closest("a") || target.closest("button")) {
             setMobileOpen(false);
