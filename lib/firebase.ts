@@ -1,7 +1,11 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  type UserCredential,
 } from "firebase/auth";
 
 const firebaseConfig = {
@@ -13,9 +17,7 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length > 0
-  ? getApp()
-  : initializeApp(firebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 
@@ -25,3 +27,50 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: "consent select_account",
 });
+
+let redirectResultPromise: Promise<UserCredential | null> | null = null;
+
+/**
+ * Initiates Google Sign-In directly from a user click handler using signInWithPopup,
+ * and automatically falls back to signInWithRedirect if the browser blocks popups.
+ */
+export async function signInWithGoogle(): Promise<{
+  credential: UserCredential | null;
+  redirected: boolean;
+}> {
+  try {
+    const credential = await signInWithPopup(auth, googleProvider);
+    return { credential, redirected: false };
+  } catch (error: unknown) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code: unknown }).code)
+        : "";
+
+    if (
+      code === "auth/popup-blocked" ||
+      code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return { credential: null, redirected: true };
+    }
+
+    throw error;
+  }
+}
+
+/**
+ * Resolves any pending Google signInWithRedirect result once per page load.
+ */
+export function consumeGoogleRedirectResult(): Promise<UserCredential | null> {
+  if (typeof window === "undefined") {
+    return Promise.resolve(null);
+  }
+  if (!redirectResultPromise) {
+    redirectResultPromise = getRedirectResult(auth).catch((err) => {
+      console.warn("[Auth] Redirect result check failed:", err);
+      return null;
+    });
+  }
+  return redirectResultPromise;
+}

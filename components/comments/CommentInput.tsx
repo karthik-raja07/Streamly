@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { User, signInWithPopup } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { User } from "firebase/auth";
+import { signInWithGoogle } from "@/lib/firebase";
 import MentionDropdown from "./MentionDropdown";
 import CommentAvatar from "./CommentAvatar";
 import CaptchaModal from "./CaptchaModal";
@@ -299,7 +299,7 @@ export default function CommentInput({
             Sign in to join the conversation and leave a comment.
           </p>
           <button
-            onClick={() => signInWithPopup(auth, googleProvider).catch(console.error)}
+            onClick={() => signInWithGoogle().catch(console.error)}
             className="flex cursor-pointer items-center gap-2 rounded-full border border-blue-600 px-4 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 dark:border-blue-400 dark:text-blue-400 dark:hover:bg-blue-950/30 active:scale-95"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">

@@ -3,8 +3,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signInWithPopup } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth, signInWithGoogle } from "@/lib/firebase";
 import Header from "@/components/Header";
 import Sidebar, { type PageType } from "@/components/Sidebar";
 import {
@@ -330,8 +330,11 @@ export default function SecurityPage() {
     if (isSigningIn) return;
     setIsSigningIn(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const token = await result.user.getIdToken();
+      const { credential, redirected } = await signInWithGoogle();
+      if (redirected || !credential) {
+        return;
+      }
+      const token = await credential.user.getIdToken();
       await trackLoginEvent({ token, status: "success", forceRecord: true });
     } catch (error: unknown) {
       console.error("Sign-in failed:", error);

@@ -35,6 +35,16 @@ export default function PlanComparisonView({
 
   const currentPlanCfg = plans.find((p) => p.id === currentPlanId) || plans[0];
 
+  if (plans.length === 0) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
+          Subscription plans are currently unavailable. Please refresh the page.
+        </p>
+      </div>
+    );
+  }
+
   function handleAction(targetPlan: SubscriptionPlanConfig) {
     if (onSelectPlan) {
       onSelectPlan(targetPlan.id, selectedPeriod);

@@ -129,7 +129,8 @@ export async function verifyUser(request: Request): Promise<string | null> {
     return null;
   }
 
-  const token = authorization.slice("Bearer ".length);
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) return null;
 
   try {
     const decodedToken = await adminAuth.verifyIdToken(token);
@@ -146,11 +147,18 @@ export async function verifyUser(request: Request): Promise<string | null> {
 
     const status = await validateAndTouchSession(uid, sessionId, authTime);
     if (!status.valid) {
+      console.warn(
+        `[verifyUser] Session rejected for UID ${uid} (revoked=${status.revoked}, pendingOtp=${Boolean(status.pendingOtp)}, hasSessionId=${Boolean(sessionId)})`
+      );
       return null;
     }
 
     return uid;
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[verifyUser] ID token verification failed:",
+      err instanceof Error ? err.message : String(err)
+    );
     return null;
   }
 }
@@ -167,7 +175,10 @@ export async function verifyUserSession(
     return { valid: false, error: "UNAUTHENTICATED" };
   }
 
-  const token = authorization.slice("Bearer ".length);
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) {
+    return { valid: false, error: "UNAUTHENTICATED" };
+  }
   let uid: string;
   let authTime: number | undefined;
   let emailVerified = true;
@@ -178,7 +189,11 @@ export async function verifyUserSession(
     emailVerified = decodedToken.email ? decodedToken.email_verified !== false : true;
     authTime =
       typeof decodedToken.auth_time === "number" ? decodedToken.auth_time : undefined;
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[verifyUserSession] ID token verification failed:",
+      err instanceof Error ? err.message : String(err)
+    );
     return { valid: false, error: "TOKEN_EXPIRED" };
   }
 
@@ -311,7 +326,8 @@ export async function verifyAuthUser(
     return null;
   }
 
-  const token = authorization.slice("Bearer ".length);
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) return null;
 
   try {
     const decodedToken = await adminAuth.verifyIdToken(token);
@@ -340,6 +356,9 @@ export async function verifyAuthUser(
 
     const status = await validateAndTouchSession(decodedToken.uid, sessionId, authTime);
     if (!status.valid) {
+      console.warn(
+        `[verifyAuthUser] Session rejected for UID ${decodedToken.uid} (revoked=${status.revoked}, pendingOtp=${Boolean(status.pendingOtp)}, hasSessionId=${Boolean(sessionId)})`
+      );
       return null;
     }
 
@@ -351,7 +370,11 @@ export async function verifyAuthUser(
       sessionId: sessionId || undefined,
       authTime,
     };
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[verifyAuthUser] ID token verification failed:",
+      err instanceof Error ? err.message : String(err)
+    );
     return null;
   }
 }

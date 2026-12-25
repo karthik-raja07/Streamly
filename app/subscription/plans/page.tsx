@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import Header from "@/components/Header";
 import Sidebar, { type PageType } from "@/components/Sidebar";
@@ -17,15 +17,20 @@ export default function SubscriptionPlansPage() {
   const [plans, setPlans] = useState<SubscriptionPlanConfig[]>([]);
   const [currentPlanId, setCurrentPlanId] = useState<SubscriptionPlan>("free");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  async function loadPlans() {
+  async function loadPlans(targetUser: User | null = auth.currentUser) {
     setLoading(true);
+    setError(null);
     try {
-      const user = auth.currentUser;
       const headers: Record<string, string> = {};
-      if (user) {
-        const token = await user.getIdToken();
-        headers["Authorization"] = `Bearer ${token}`;
+      if (targetUser) {
+        try {
+          const token = await targetUser.getIdToken();
+          headers["Authorization"] = `Bearer ${token}`;
+        } catch {
+          // Proceed unauthenticated so public plans still render
+        }
       }
 
       const res = await fetch("/api/subscription/plans", {
@@ -33,23 +38,26 @@ export default function SubscriptionPlansPage() {
         cache: "no-store",
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        setPlans(data.plans || []);
-        if (data.currentPlanId) {
-          setCurrentPlanId(data.currentPlanId);
-        }
+      if (!res.ok) {
+        throw new Error(`Failed to load subscription plans (HTTP ${res.status})`);
+      }
+
+      const data = await res.json();
+      setPlans(data.plans || []);
+      if (data.currentPlanId) {
+        setCurrentPlanId(data.currentPlanId);
       }
     } catch (e) {
       console.error("Failed to load plans:", e);
+      setError(e instanceof Error ? e.message : "Could not load subscription plans.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, () => {
-      loadPlans();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      loadPlans(user);
     });
 
     return () => unsubscribe();
@@ -105,11 +113,22 @@ export default function SubscriptionPlansPage() {
               <div className="h-9 w-9 animate-spin rounded-full border-3 border-red-600 border-t-transparent" />
               <p className="text-xs font-semibold text-zinc-500">Loading plans comparison...</p>
             </div>
+          ) : error ? (
+            <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
+              <p className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>
+              <button
+                type="button"
+                onClick={() => loadPlans()}
+                className="cursor-pointer rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+              >
+                Retry
+              </button>
+            </div>
           ) : (
             <PlanComparisonView
               plans={plans}
               currentPlanId={currentPlanId}
-              onSuccess={loadPlans}
+              onSuccess={() => loadPlans()}
             />
           )}
         </main>

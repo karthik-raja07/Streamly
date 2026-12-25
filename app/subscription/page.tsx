@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signInWithPopup } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth, signInWithGoogle } from "@/lib/firebase";
 import Header from "@/components/Header";
 import Sidebar, { type PageType } from "@/components/Sidebar";
 import SubscriptionDashboardView, {
@@ -50,15 +50,14 @@ export default function SubscriptionPage() {
   }, []);
 
   // Fetch subscription data from secure server-side API
-  async function loadSubscriptionData() {
+  async function loadSubscriptionData(targetUser: User | null = auth.currentUser) {
     setLoading(true);
     setError(null);
 
-    const user = auth.currentUser;
-    if (!user) {
+    if (!targetUser) {
       // If user is not authenticated, load public plans config so they can compare plans
       try {
-        const res = await fetch("/api/subscription/plans");
+        const res = await fetch("/api/subscription/plans", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setAvailablePlans(data.plans || []);
@@ -72,7 +71,7 @@ export default function SubscriptionPage() {
     }
 
     try {
-      const token = await user.getIdToken();
+      const token = await targetUser.getIdToken();
       const res = await fetch("/api/subscription", {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
@@ -114,7 +113,7 @@ export default function SubscriptionPage() {
         setQuota(null);
         setBillingHistory([]);
       }
-      loadSubscriptionData();
+      loadSubscriptionData(user);
     });
 
     return () => unsubscribe();
@@ -123,7 +122,7 @@ export default function SubscriptionPage() {
   async function handleSignIn() {
     setIsSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (e) {
       console.error("Sign-in error:", e);
     } finally {

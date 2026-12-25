@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth, consumeGoogleRedirectResult } from "@/lib/firebase";
 import {
   clearRecordedLoginFlags,
   getOrInitDeviceId,
   getOrInitSessionId,
   resetSessionId,
+  trackLoginEvent,
 } from "@/lib/session-client";
 import OtpVerificationModal, { type OtpModalProps } from "./OtpVerificationModal";
 import EmailVerificationModal from "./EmailVerificationModal";
@@ -184,11 +185,11 @@ export default function SessionGuard() {
 
     let activeUser = auth.currentUser;
 
-    const validateNow = async () => {
+    const validateNow = async (forceTokenRefresh = false) => {
       const user = auth.currentUser;
       if (!user) return;
       try {
-        const token = await user.getIdToken();
+        const token = await user.getIdToken(forceTokenRefresh);
         const sessionId = getOrInitSessionId();
         const res = await fetch("/api/security/sessions/validate", {
           headers: {
@@ -210,6 +211,8 @@ export default function SessionGuard() {
           } else if (data?.otpRequired || data?.code === "OTP_REQUIRED") {
             setEmailVerificationOpen(false);
             setOtpPrompt((prev) => ({ ...prev, open: true }));
+          } else if (data?.code === "TOKEN_EXPIRED" && !forceTokenRefresh) {
+            await validateNow(true);
           }
         } else if (res.ok) {
           setEmailVerificationOpen(false);
@@ -219,6 +222,39 @@ export default function SessionGuard() {
         // Ignore transient network errors
       }
     };
+
+    // Handle returning from Google signInWithRedirect fallback
+    consumeGoogleRedirectResult()
+      .then(async (redirectResult) => {
+        if (!redirectResult?.user) return;
+        try {
+          const token = await redirectResult.user.getIdToken();
+          await fetch("/api/auth/sync-profile", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+              "x-session-id": getOrInitSessionId(),
+              "x-device-id": getOrInitDeviceId(),
+            },
+            body: JSON.stringify({
+              authProvider: "google.com",
+              isSignup: false,
+            }),
+          }).catch(() => {});
+          await trackLoginEvent({
+            token,
+            status: "success",
+            loginMethod: "Google Authentication",
+            forceRecord: true,
+          });
+          setRevokedMessage(null);
+          validateNow();
+        } catch {
+          // Non-fatal; onAuthStateChanged will still run
+        }
+      })
+      .catch(() => {});
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       activeUser = user;

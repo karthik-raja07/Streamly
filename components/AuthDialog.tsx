@@ -7,10 +7,9 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { auth, signInWithGoogle } from "@/lib/firebase";
 import { getOrInitDeviceId, getOrInitSessionId, trackLoginEvent } from "@/lib/session-client";
 
 export type AuthDialogMode = "signin" | "signup" | "forgot";
@@ -350,8 +349,11 @@ export default function AuthDialog({
     setFormSuccess(null);
 
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const token = await result.user.getIdToken();
+      const { credential, redirected } = await signInWithGoogle();
+      if (redirected || !credential) {
+        return;
+      }
+      const token = await credential.user.getIdToken();
 
       await syncProfileToMongo({
         token,

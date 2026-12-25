@@ -17,12 +17,16 @@ export async function GET(request: Request) {
   try {
     const plans = getAllPlansConfig();
 
-    // Check optional auth to identify user's current plan
+    // Check optional auth to identify user's current plan (never fail plans list on DB error)
     let currentPlanId: string | null = null;
     const authUser = await verifyAuthUser(request).catch(() => null);
     if (authUser) {
-      const activeSub = await getUserActiveSubscription(authUser.uid);
-      currentPlanId = activeSub.plan;
+      try {
+        const activeSub = await getUserActiveSubscription(authUser.uid);
+        currentPlanId = activeSub.plan;
+      } catch (subErr) {
+        console.warn("[Plans API] Could not load user subscription:", subErr);
+      }
     }
 
     // Centralized feature comparison rows for table visualization
