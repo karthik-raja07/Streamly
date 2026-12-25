@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Channel profile pictures.
+    match /users/{uid}/channels/{channelId}/profile/{fileName} {
+
+      // Profile pictures can be viewed publicly.
+      allow read: if true;
+
+      // Only the authenticated owner can upload or delete.
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && (
+          request.resource == null ||
+          (
+            request.resource.size < 5 * 1024 * 1024
+            && request.resource.contentType.matches('image/.*')
+          )
+        );
+    }
+
+    // Channel banners.
+    match /users/{uid}/channels/{channelId}/banner/{fileName} {
+
+      allow read: if true;
+
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && (
+          request.resource == null ||
+          (
+            request.resource.size < 10 * 1024 * 1024
+            && request.resource.contentType.matches('image/.*')
+          )
+        );
+    }
+
+    // Actual video files.
+    match /users/{uid}/videos/{videoId}/{fileName} {
+
+      // Direct access is restricted to the owner.
+      // Public playback will be provided through a server-side
+      // access-controlled streaming route in Phase 2.
+      allow read: if request.auth != null
+        && request.auth.uid == uid;
+
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && (
+          request.resource == null ||
+          (
+            request.resource.size < 2 * 1024 * 1024 * 1024
+            && request.resource.contentType.matches('video/.*')
+          )
+        );
+    }
+  }
+}
