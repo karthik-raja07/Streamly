@@ -171,11 +171,16 @@ export default function SessionGuard() {
           }
         | undefined;
 
-      setOtpPrompt((prev) => ({
-        open: true,
-        reason: detail?.otpReason || prev.reason,
-        challenge: detail?.otpChallenge || prev.challenge,
-      }));
+      setOtpPrompt((prev) => {
+        if (prev.open && !detail?.otpChallenge && !detail?.otpReason) {
+          return prev;
+        }
+        return {
+          open: true,
+          reason: detail?.otpReason || prev.reason,
+          challenge: detail?.otpChallenge || prev.challenge,
+        };
+      });
     };
 
     const onEmailVerificationRequired = () => {
@@ -218,7 +223,7 @@ export default function SessionGuard() {
             setEmailVerificationOpen(true);
           } else if (data?.otpRequired || data?.code === "OTP_REQUIRED") {
             setEmailVerificationOpen(false);
-            setOtpPrompt((prev) => ({ ...prev, open: true }));
+            setOtpPrompt((prev) => (prev.open ? prev : { ...prev, open: true }));
           } else if (data?.code === "TOKEN_EXPIRED" && !forceTokenRefresh) {
             await validateNow(true);
           }
@@ -333,6 +338,16 @@ export default function SessionGuard() {
     };
   }, [handleSessionRevoked]);
 
+  const handleOtpVerified = useCallback(() => {
+    setOtpPrompt({ open: false });
+    window.dispatchEvent(new CustomEvent("streamly:otp-verified"));
+    window.location.reload();
+  }, []);
+
+  const handleOtpSignedOut = useCallback(() => {
+    setOtpPrompt({ open: false });
+  }, []);
+
   return (
     <>
       {emailVerificationOpen && (
@@ -351,14 +366,8 @@ export default function SessionGuard() {
         <OtpVerificationModal
           initialReason={otpPrompt.reason}
           initialChallenge={otpPrompt.challenge}
-          onVerified={() => {
-            setOtpPrompt({ open: false });
-            window.dispatchEvent(new CustomEvent("streamly:otp-verified"));
-            window.location.reload();
-          }}
-          onSignedOut={() => {
-            setOtpPrompt({ open: false });
-          }}
+          onVerified={handleOtpVerified}
+          onSignedOut={handleOtpSignedOut}
         />
       )}
 

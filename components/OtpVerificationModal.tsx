@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
@@ -60,6 +60,10 @@ export default function OtpVerificationModal({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [isMounted, setIsMounted] = useState(false);
 
+  const onVerifiedRef = useRef(onVerified);
+  onVerifiedRef.current = onVerified;
+  const hasLoadedStatusRef = useRef(false);
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -67,6 +71,7 @@ export default function OtpVerificationModal({
   // Sync if initialChallenge arrives after mount
   useEffect(() => {
     if (!initialChallenge) return;
+    setIsLoadingStatus(false);
     if (initialChallenge.maskedEmail) setMaskedEmail(initialChallenge.maskedEmail);
     if (initialChallenge.expiresAt) setExpiresAt(initialChallenge.expiresAt);
     if (initialChallenge.resendAvailableAt) {
@@ -92,7 +97,10 @@ export default function OtpVerificationModal({
 
   const loadOtpStatus = useCallback(async () => {
     const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      setIsLoadingStatus(false);
+      return;
+    }
 
     setIsLoadingStatus(true);
     try {
@@ -108,7 +116,7 @@ export default function OtpVerificationModal({
       if (res.ok) {
         const data = await res.json();
         if (data.verified) {
-          onVerified();
+          onVerifiedRef.current();
           return;
         }
         if (data.maskedEmail) setMaskedEmail(data.maskedEmail);
@@ -119,9 +127,14 @@ export default function OtpVerificationModal({
           setChallengeStatus(data.challenge.status || "pending");
           setNowMs(Date.now());
         } else {
-          // No challenge yet for this pending session; trigger initial send
+          // No challenge yet for this pending session; trigger initial send once
           await handleResendOrRestart(false);
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setErrorMsg(
+          errData?.error || "Unable to load verification status. Please try again."
+        );
       }
     } catch {
       setErrorMsg("Unable to load verification status. Please try again.");
@@ -129,10 +142,11 @@ export default function OtpVerificationModal({
       setIsLoadingStatus(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onVerified]);
+  }, []);
 
   useEffect(() => {
-    if (!initialChallenge) {
+    if (!initialChallenge && !hasLoadedStatusRef.current) {
+      hasLoadedStatusRef.current = true;
       loadOtpStatus();
     }
   }, [initialChallenge, loadOtpStatus]);
