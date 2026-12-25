@@ -123,6 +123,7 @@ export default function SessionGuard() {
   ensureFetchInterceptor();
 
   const [revokedMessage, setRevokedMessage] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [emailVerificationOpen, setEmailVerificationOpen] = useState(false);
   const [otpPrompt, setOtpPrompt] = useState<{
     open: boolean;
@@ -131,6 +132,7 @@ export default function SessionGuard() {
   }>({ open: false });
 
   const handlingRevocationRef = useRef(false);
+  const redirectSettledRef = useRef(false);
 
   const handleSessionRevoked = useCallback(async () => {
     if (handlingRevocationRef.current) return;
@@ -229,11 +231,25 @@ export default function SessionGuard() {
       }
     };
 
-    // Handle returning from Google signInWithRedirect fallback
+    // Handle returning from Google signInWithRedirect fallback exactly once.
     consumeGoogleRedirectResult()
-      .then(async (redirectResult) => {
+      .then(async (outcome) => {
+        redirectSettledRef.current = true;
+        if (outcome.errorCode && outcome.errorMessage) {
+          console.warn("[SessionGuard] Google redirect failed:", outcome.errorCode);
+          if (outcome.errorCode !== "auth/redirect-cancelled-by-user") {
+            setAuthNotice(outcome.errorMessage);
+          }
+          return;
+        }
+
+        const redirectResult = outcome.credential;
         if (!redirectResult?.user) return;
+
         try {
+          console.info("[SessionGuard] Syncing profile and validating session for redirected user:", {
+            uid: redirectResult.user.uid,
+          });
           const token = await redirectResult.user.getIdToken();
           await fetch("/api/auth/sync-profile", {
             method: "POST",
@@ -255,19 +271,31 @@ export default function SessionGuard() {
             forceRecord: true,
           });
           setRevokedMessage(null);
+          setAuthNotice(null);
           validateNow();
         } catch {
           // Non-fatal; onAuthStateChanged will still run
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        redirectSettledRef.current = true;
+      });
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       activeUser = user;
       if (user) {
+        console.info("[SessionGuard] onAuthStateChanged received user:", {
+          uid: user.uid,
+        });
         setRevokedMessage(null);
+        setAuthNotice(null);
         validateNow();
       } else {
+        if (!redirectSettledRef.current) {
+          console.info("[SessionGuard] Initial onAuthStateChanged(null) while redirect result is still settling.");
+          return;
+        }
+        console.info("[SessionGuard] onAuthStateChanged settled signed out.");
         setOtpPrompt({ open: false });
       }
     });
@@ -334,7 +362,7 @@ export default function SessionGuard() {
         />
       )}
 
-      {revokedMessage && (
+      {(revokedMessage || authNotice) && (
         <div
           role="alert"
           className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 shadow-lg dark:border-amber-900/60 dark:bg-zinc-900 dark:text-amber-200"
@@ -354,13 +382,20 @@ export default function SessionGuard() {
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
             <div className="flex-1">
-              <p className="font-semibold">Session Ended</p>
-              <p className="mt-1 leading-relaxed opacity-90">{revokedMessage}</p>
+              <p className="font-semibold">
+                {revokedMessage ? "Session Ended" : "Sign-In Notice"}
+              </p>
+              <p className="mt-1 leading-relaxed opacity-90">
+                {revokedMessage || authNotice}
+              </p>
             </div>
             <button
-              onClick={() => setRevokedMessage(null)}
+              onClick={() => {
+                setRevokedMessage(null);
+                setAuthNotice(null);
+              }}
               className="cursor-pointer font-semibold hover:underline"
-              aria-label="Dismiss session notification"
+              aria-label="Dismiss notification"
             >
               Dismiss
             </button>
