@@ -21,7 +21,7 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const rawTarget = body?.targetLanguage;
 
     if (typeof rawTarget !== "string" || !rawTarget.trim()) {
@@ -56,6 +56,13 @@ export async function POST(
     if (comment.isDeleted) {
       return NextResponse.json(
         { error: "Deleted comments cannot be translated." },
+        { status: 400 }
+      );
+    }
+
+    if (!comment.text || !comment.text.trim()) {
+      return NextResponse.json(
+        { error: "Empty comments cannot be translated." },
         { status: 400 }
       );
     }
@@ -125,15 +132,12 @@ export async function POST(
     });
   } catch (error) {
     console.error("Translation request failed:", error);
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Could not translate comment. Please try again later.",
-      },
-      { status: 500 }
-    );
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Could not translate comment. Please try again later.";
+    const status = message.includes("Unsupported target language") ? 400 : 503;
+    return NextResponse.json({ error: message }, { status });
   }
 }
 

@@ -320,7 +320,7 @@ export default function OtpVerificationModal({
       aria-modal="true"
       aria-labelledby="otp-modal-title"
     >
-      <div className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#121214] text-zinc-900 dark:text-zinc-100">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#121214] text-zinc-900 dark:text-zinc-100">
         {/* Header Icon & Title */}
         <div className="flex items-start gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400">

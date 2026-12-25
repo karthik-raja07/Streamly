@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 
 export type PageType =
@@ -28,10 +28,27 @@ export default function Sidebar({
   onNavigate,
   isCollapsed = false,
 }: SidebarProps) {
-  if (isCollapsed) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    function handleToggleMobile() {
+      setMobileOpen((prev) => !prev);
+    }
+    window.addEventListener("streamly:toggle-mobile-sidebar", handleToggleMobile);
+    return () => {
+      window.removeEventListener("streamly:toggle-mobile-sidebar", handleToggleMobile);
+    };
+  }, []);
+
+  function handleNav(page: PageType) {
+    setMobileOpen(false);
+    onNavigate(page);
+  }
+
+  if (isCollapsed && !mobileOpen) {
     return (
       <aside
-        className="sticky top-14 flex w-18 shrink-0 flex-col items-center py-2 transition-all duration-200"
+        className="sticky top-14 hidden w-18 shrink-0 flex-col items-center py-2 transition-all duration-200 md:flex"
         aria-label="Sidebar navigation"
       >
         <nav className="flex w-full flex-col items-center gap-1.5">
@@ -177,10 +194,28 @@ export default function Sidebar({
   }
 
   return (
-    <aside
-      className="sticky top-14 h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto px-3 py-3 transition-all duration-200"
-      aria-label="Sidebar navigation"
-    >
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 top-14 z-30 bg-black/50 backdrop-blur-[1px] md:hidden"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`${
+          mobileOpen
+            ? "fixed inset-y-14 left-0 z-40 block border-r border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#0f0f0f]"
+            : "sticky top-14 hidden md:block"
+        } h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto px-3 py-3 transition-all duration-200`}
+        aria-label="Sidebar navigation"
+        onClick={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest("a") || target.closest("button")) {
+            setMobileOpen(false);
+          }
+        }}
+      >
       <div className="flex flex-col gap-5 text-sm">
         {/* MAIN SECTION */}
         <div>
@@ -190,7 +225,7 @@ export default function Sidebar({
           <nav className="flex flex-col gap-0.5">
             <Link
               href="/"
-              onClick={() => onNavigate("Home")}
+              onClick={() => handleNav("Home")}
               className={`flex w-full cursor-pointer items-center gap-4 rounded-xl px-3.5 py-2.5 text-left transition ${
                 currentPage === "Home"
                   ? "bg-red-50 font-semibold text-red-600 dark:bg-red-950/30 dark:text-red-400"
@@ -493,5 +528,6 @@ export default function Sidebar({
         </div>
       </div>
     </aside>
+    </>
   );
 }

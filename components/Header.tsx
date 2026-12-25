@@ -39,6 +39,7 @@ export default function Header({
   const [isListening, setIsListening] = useState(false);
   const [hasActiveLive, setHasActiveLive] = useState(false);
   const [isStoppingLive, setIsStoppingLive] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -263,15 +264,75 @@ export default function Header({
     recognition.start();
   }
 
+  function handleHamburgerClick() {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      window.dispatchEvent(new CustomEvent("streamly:toggle-mobile-sidebar"));
+      return;
+    }
+    onToggleSidebar();
+  }
+
   return (
-    <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-md transition-colors dark:border-zinc-800 dark:bg-[#0f0f0f]/95">
+    <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-2 backdrop-blur-md transition-colors dark:border-zinc-800 dark:bg-[#0f0f0f]/95 sm:gap-4 sm:px-4">
+      {/* Mobile Expanded Search Overlay */}
+      {isMobileSearchOpen && (
+        <div className="flex w-full items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setIsMobileSearchOpen(false)}
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            aria-label="Close search"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div className="relative flex flex-1 items-center min-w-0">
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search Streamly"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="h-9 w-full rounded-full border border-zinc-300 bg-transparent pl-3.5 pr-8 text-sm text-zinc-900 placeholder-zinc-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-400"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleVoiceSearch}
+            title={isListening ? "Listening..." : "Search with your voice"}
+            aria-label="Search with your voice"
+            className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+              isListening
+                ? "animate-pulse bg-red-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            }`}
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* Left: Hamburger and Brand */}
 
-      <div className="flex items-center gap-4">
+      <div className={`${isMobileSearchOpen ? "hidden md:flex" : "flex"} shrink-0 items-center gap-1.5 sm:gap-3`}>
         <button
-          onClick={onToggleSidebar}
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          onClick={handleHamburgerClick}
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:h-10 sm:w-10"
           aria-label="Toggle sidebar"
           title="Guide"
         >
@@ -292,10 +353,10 @@ export default function Header({
 
         <Link
           href="/"
-          className="group flex items-center gap-2 focus:outline-none"
+          className="group flex shrink-0 items-center gap-1.5 focus:outline-none sm:gap-2"
           title="Streamly Home"
         >
-          <div className="flex h-7 w-9 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm transition group-hover:scale-105">
+          <div className="flex h-7 w-8 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm transition group-hover:scale-105 sm:w-9">
             <svg
               className="h-3.5 w-3.5 translate-x-0.5 fill-current"
               viewBox="0 0 24 24"
@@ -304,15 +365,15 @@ export default function Header({
             </svg>
           </div>
 
-          <span className="text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+          <span className="text-base font-extrabold tracking-tight text-zinc-900 dark:text-white sm:text-xl">
             STREAMLY
           </span>
         </Link>
       </div>
 
-      {/* Center: Search Bar */}
+      {/* Center: Desktop/Tablet Search Bar */}
 
-      <div className="mx-auto flex max-w-2xl flex-1 items-center justify-center gap-3">
+      <div className="mx-auto hidden max-w-2xl flex-1 items-center justify-center gap-3 md:flex">
         <div className="flex w-full max-w-xl items-center">
           <div className="relative flex flex-1 items-center">
             <input
@@ -387,13 +448,35 @@ export default function Header({
 
       {/* Right: Authentication and Profile */}
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className={`${isMobileSearchOpen ? "hidden md:flex" : "flex"} shrink-0 items-center gap-1 sm:gap-2`}>
+        {/* Mobile Search Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsMobileSearchOpen(true)}
+          aria-label="Open search"
+          title="Search"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:text-zinc-200 dark:hover:bg-zinc-800 md:hidden"
+        >
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+
         {/* Quick Light/Dark Theme Toggle */}
         <button
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
           title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode (Current: ${theme === "dark" ? "Dark Mode" : "Light Mode"})`}
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:h-10 sm:w-10"
         >
           {theme === "dark" ? (
             <svg
@@ -730,7 +813,7 @@ export default function Header({
         ) : (
           <button
             onClick={() => setIsAuthDialogOpen(true)}
-            className="flex cursor-pointer items-center gap-2 rounded-full border border-zinc-300 px-3.5 py-1.5 text-sm font-medium text-blue-600 transition hover:border-blue-500 hover:bg-blue-50/50 active:scale-95 dark:border-zinc-700 dark:text-blue-400 dark:hover:bg-blue-950/30"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-blue-600 transition hover:border-blue-500 hover:bg-blue-50/50 active:scale-95 dark:border-zinc-700 dark:text-blue-400 dark:hover:bg-blue-950/30 sm:gap-2 sm:px-3.5 sm:text-sm"
           >
             <svg
               className="h-4 w-4"
