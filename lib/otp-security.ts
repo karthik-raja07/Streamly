@@ -122,26 +122,11 @@ export async function recordOtpActivity(
   }
 }
 
-function hasLocationChangedSignificantly(
-  prevLoc?: LoginLocation | null,
-  currLoc?: LoginLocation | null
-): boolean {
-  const prevFormatted = formatLocationDisplay(prevLoc);
-  const currFormatted = formatLocationDisplay(currLoc);
-
-  if (prevFormatted === "Location unavailable" && currFormatted === "Location unavailable") {
-    return false;
-  }
-  if (prevFormatted !== currFormatted) {
-    return true;
-  }
-  return false;
-}
-
 /**
  * Evaluates whether the current login comes from a valid, non-expired trusted device
- * with consistent browser, OS, device type, public IP, and location.
- * Never trusts a device merely because its IP matches.
+ * bound to the user with consistent browser, OS, and device type.
+ * Updates lastUsedAt, lastIpAddress, and lastLocation (when available) without
+ * falsely invalidating a trusted device on dynamic IP changes or geolocation timeouts.
  */
 export async function checkTrustedDeviceForLogin(params: {
   db: Db;
@@ -198,18 +183,18 @@ export async function checkTrustedDeviceForLogin(params: {
     return { trusted: false, reason: "New device type detected" };
   }
 
-  if (trustedDoc.lastIpAddress !== ipAddress) {
-    return { trusted: false, reason: "New public IP address detected" };
+  // Valid trusted device within its 30-day window: touch lastUsedAt and refresh metadata
+  const updateFields: Record<string, unknown> = {
+    lastUsedAt: now,
+    lastIpAddress: ipAddress,
+  };
+  if (formatLocationDisplay(location) !== "Location unavailable") {
+    updateFields.lastLocation = location;
   }
 
-  if (hasLocationChangedSignificantly(trustedDoc.lastLocation, location)) {
-    return { trusted: false, reason: "Login location changed significantly" };
-  }
-
-  // All checks passed: touch lastUsedAt
   await db.collection<TrustedDeviceDocument>("trustedDevices").updateOne(
     { _id: trustedDoc._id },
-    { $set: { lastUsedAt: now } }
+    { $set: updateFields }
   );
 
   return {
